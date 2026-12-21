@@ -184,3 +184,44 @@ data=json.loads(package.read_text(encoding='utf-8'))
 data['scripts']['test'] += ' && node test/stability.test.js'
 package.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
 print('Compact sysroot and mobile low-memory runtime applied.')
+
+# Mobile compatibility rendering: read pixels synchronously into a fixed shared
+# buffer rather than transferring a succession of GPU-backed ImageBitmaps.
+(root/'src/mobile-framebuffer.js').write_bytes((custom/'overrides/mobile-framebuffer.js').read_bytes())
+replace_once(root/'src/workers/runtime.worker.js',
+	"import { createFramePacer } from '../frame-pacer.js';",
+	"import { createFramePacer } from '../frame-pacer.js';\nimport { createMobileFrameSender } from '../mobile-framebuffer.js';")
+replace_once(root/'src/workers/runtime.worker.js',
+	"    let lastPresented = -Infinity;",
+	"""    if (mobile && !frameMailbox) throw new Error('Shared input memory is unavailable. Reload once before running graphics.');
+    if (!gl) throw new Error('WebGL unavailable on this browser.');
+    let lastPresented = -Infinity;""")
+replace_once(root/'src/workers/runtime.worker.js',
+	"    const swap = raylibImports.raylib.raylib_host_swap_buffers;",
+	"""    const swap = mobile
+      ? createMobileFrameSender(gl, frameMailbox, postMessage)
+      : raylibImports.raylib.raylib_host_swap_buffers;""")
+replace_once(root/'src/main.js',
+	"Mobile memory-saving mode: compiler loads on demand.",
+	"Mobile compatibility mode: compiler loads on demand, CPU framebuffer, 20 FPS.")
+
+# Restrict the COI service-worker reload to startup; never reload an open IDE
+# on a delayed update or controller change.
+(root/'public/coi-serviceworker.js').write_bytes((custom/'overrides/coi-serviceworker.js').read_bytes())
+replace_once(root/'src/main.js',
+	"""window.addEventListener('DOMContentLoaded', () => {
+  initApp();
+});""",
+	"""window.addEventListener('DOMContentLoaded', async () => {
+  if (window.raylibIsolationReady && !window.crossOriginIsolated) {
+    document.getElementById('app').textContent = 'Preparing browser graphics and input…';
+    await window.raylibIsolationReady;
+  }
+  initApp();
+});""")
+
+(root/'test/mobile-compat.test.js').write_bytes((custom/'overrides/mobile-compat.test.js').read_bytes())
+data=json.loads(package.read_text(encoding='utf-8'))
+data['scripts']['test'] += ' && node test/mobile-compat.test.js'
+package.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+print('Mobile CPU framebuffer and startup-only isolation reload applied.')

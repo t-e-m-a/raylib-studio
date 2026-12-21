@@ -45,4 +45,8 @@ Project Settings에서 Editor font (Default monospace / CRoundBold · TEMA)와 T
 
 ## 모바일 메모리 절약
 
-Android, iOS 및 저메모리 기기에서는 컴파일러를 필요할 때 시작하고 실행 전에 유휴 컴파일러 워커를 종료해. 그래픽 워커는 모바일 환경에서 30 FPS로 화면을 표시하도록 조절하고, GPU에서 이미지 비트맵을 만들기 전에 프레임 전송량을 제한해. 데스크톱 표시 목표는 60 FPS야. 모든 기기에서 시스템 라이브러리의 동일한 읽기 전용 파일 데이터를 공유해. 브라우저 자체 종료를 완전히 방지할 수는 없어.
+Android, iOS 및 저메모리 기기에서는 컴파일러를 필요할 때 시작하고 실행 전에 유휴 컴파일러 워커를 종료해. 그래픽 워커는 모바일 환경에서 20 FPS로 화면을 표시하도록 조절하고, GPU에서 이미지 비트맵을 만들기 전에 프레임 전송량을 제한해. 데스크톱 표시 목표는 60 FPS야. 모든 기기에서 시스템 라이브러리의 동일한 읽기 전용 파일 데이터를 공유해. 브라우저 자체 종료를 완전히 방지할 수는 없어.
+
+
+### Tablet compatibility mode
+Android/iOS and low-memory devices use a 20 FPS shared CPU framebuffer rather than allocating/transferring GPU ImageBitmaps. WebGL still renders the program; readback bounds the GPU command queue. Frame delivery waits for the UI to release the mailbox. A first-visit isolation reload is permitted only before the IDE starts, never on delayed service-worker updates. Large WASM and sysroot downloads bypass the Service Worker response clone to avoid transient memory pressure. Desktop graphics remain on the normal path.

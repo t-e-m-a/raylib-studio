@@ -1,4 +1,5 @@
 import { InputCoordinator, GraphicsWindowUI } from 'canvas-wasi';
+import { copySharedFrame } from './mobile-framebuffer.js';
 
 const keymap = {
 	Space:32, Escape:256, Enter:257, Tab:258, Backspace:259, Delete:261,
@@ -180,5 +181,25 @@ GraphicsWindowUI.prototype.renderFrame=function(bitmap) {
 	finally{
 		const buf=this.inputCoordinator?.sharedBuffer;
 		if(buf&&buf.byteLength>=380)Atomics.store(new Int32Array(buf,376,1),0,0);
+	}
+};
+
+// Mobile frames are ordinary CPU pixels, not transferred GPU surfaces.
+// Return the mailbox only after the visible canvas has copied the pixels.
+const renderBuffer=GraphicsWindowUI.prototype.renderFrameBuffer;
+GraphicsWindowUI.prototype.renderFrameBuffer=function(buffer,width,height){
+	if(typeof SharedArrayBuffer==='undefined'||!(buffer instanceof SharedArrayBuffer))return renderBuffer.call(this,buffer,width,height);
+	const shared=this.inputCoordinator?.sharedBuffer;
+	try{
+		if(this.isPoppedOut&&(!this.popupWindow||this.popupWindow.closed)){
+			this.isPoppedOut=false;this.popupWindow=null;this.popupCanvas=null;this.popupCtx=null;this.show();
+		}
+		const ctx=this.isPoppedOut&&this.popupCtx?this.popupCtx:this.ctx;
+		if(ctx&&this.isCanvasVisible()&&typeof ctx.putImageData==='function'){
+			this.studioFrame=copySharedFrame(buffer,width,height,ctx,this.studioFrame);
+		}
+		this.setActivity(!this.isCanvasVisible());
+	}finally{
+		if(shared&&shared.byteLength>=380)Atomics.store(new Int32Array(shared,376,1),0,0);
 	}
 };

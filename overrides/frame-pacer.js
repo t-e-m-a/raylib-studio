@@ -2,7 +2,7 @@
 export function createFramePacer({mobile=false,mailbox=null,now=()=>performance.now(),wait=(ms)=>{
 	if(mailbox&&ms>0)Atomics.wait(mailbox,0,Atomics.load(mailbox,0),ms);
 }}={}) {
-	const interval=1000/(mobile?30:60);
+	const interval=1000/(mobile?20:60);
 	let next=0;
 	return function present(swap) {
 		if(mobile&&mailbox){
