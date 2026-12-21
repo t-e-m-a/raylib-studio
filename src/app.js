@@ -144,6 +144,15 @@ function meta() {
 		(p.solved ? " · 해결 " + date(p.solved) : "");
 	listing();
 }
+$("lookup").onclick = async () => {
+	if (
+		p.origin === "직접 편집" &&
+		!confirm("직접 입력한 문제 정보를 조회 결과로 바꿀까?")
+	)
+		return;
+	$("metadata").textContent = "조회 중…";
+	await lookup(p);
+};
 async function lookup(x) {
 	let id = x.id,
 		original = [x.name, x.tier, x.tags].join("|");
@@ -192,6 +201,7 @@ async function lookup(x) {
 	if (p === x) $("metadata").textContent = "조회 실패 · 직접 입력할 수 있어.";
 }
 function tick() {
+	$("timer").classList.toggle("active", !!last);
 	if (last) {
 		let now = Date.now();
 		p.elapsed += now - last;
@@ -390,6 +400,7 @@ $("format").onclick = async () => {
 			return f;
 		});
 		let f = await fmt;
+		if (busy) return;
 		let code = f.format(
 			p.files[file],
 			"main.cpp",
@@ -408,6 +419,7 @@ $("format").onclick = async () => {
 	}
 };
 function insert(value) {
+	if (busy) return;
 	if (!plain.hidden) {
 		plain.focus();
 		plain.setRangeText(value, plain.selectionStart, plain.selectionEnd, "end");
