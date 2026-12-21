@@ -316,3 +316,30 @@ data=json.loads(package.read_text(encoding='utf-8'))
 data['scripts']['test'] += ' && node test/runner-state.test.js'
 package.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
 print('Standalone low-memory execution page applied.')
+
+# The FPS setting is shared with the synchronous WASM loop through a reserved
+# input buffer word, so it changes while the program is running.
+(root/'src/fps-preference.js').write_bytes((custom/'overrides/fps-preference.js').read_bytes())
+replace_once(root/'src/workers/runtime.worker.js',
+	"import { createFramePacer } from '../frame-pacer.js';",
+	"import { createFramePacer } from '../frame-pacer.js';\nimport { frameRateWord } from '../fps-preference.js';")
+replace_once(root/'src/workers/runtime.worker.js',
+	"    const present = createFramePacer({mobile, mailbox:frameMailbox});",
+	"    const present = createFramePacer({mobile, mailbox:frameMailbox, fpsWord:frameRateWord(inputSharedBuffer)});")
+replace_once(root/'src/workers/runtime.worker.js',
+	"    let lastPresented = -Infinity;\n","")
+replace_once(root/'src/workers/runtime.worker.js',
+	"""        const now = performance.now();
+        // Limit browser presentation to 60 FPS. Keep at most one transferred
+        // bitmap outstanding when the display thread cannot keep up.
+        if (now - lastPresented < 1000 / 60 - 0.5 ||
+            (frameMailbox && Atomics.compareExchange(frameMailbox, 0, 0, 1) !== 0)) {""",
+	"""        // The frame pacer enforces the selected limit before this callback.
+        if (frameMailbox && Atomics.compareExchange(frameMailbox, 0, 0, 1) !== 0) {""")
+replace_once(root/'src/workers/runtime.worker.js',
+	"          lastPresented = now;\n","")
+(root/'test/fps-preference.test.js').write_bytes((custom/'overrides/fps-preference.test.js').read_bytes())
+data=json.loads(package.read_text(encoding='utf-8'))
+data['scripts']['test'] += ' && node test/fps-preference.test.js'
+package.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+print('Live FPS configuration applied.')

@@ -13,3 +13,5 @@
 	#graphics-canvas{width:auto!important;height:auto!important;max-width:100%;max-height:100%;aspect-ratio:auto}
 	#btn-graphics-popout{display:none}
 }
+
+.studio-fps-select{font:inherit;font-size:12px;color:#eee;background:#30303a;border:1px solid #50505e;border-radius:5px;padding:4px 6px;min-height:28px}

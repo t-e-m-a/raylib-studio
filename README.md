@@ -53,3 +53,6 @@ Android/iOS and low-memory devices use a 20 FPS shared CPU framebuffer rather th
 
 ### Isolated tablet runner
 Mobile and low-memory devices launch raylib executables in the same tab's separate `runner.html` document after saving the workspace. No Monaco editor, compiler, shell worker or system library archive is loaded by that document. Executable and project resources are read from IndexedDB and transferred to the runtime worker; generated build object files are omitted. The runner preserves mouse/touch/key input and uses CPU framebuffer delivery. The previous run does not restart automatically after a browser crash. For manual testing on desktop or Android desktop-site mode, add `?lite=1` to the IDE URL.
+
+### FPS setting
+The graphics window (desktop) and standalone runner (tablet) have a live FPS selector from 10 to 120 FPS. The selection persists separately for mobile (20 FPS default) and desktop (60 FPS default). This is a maximum, not a guarantee; the program's own SetTargetFPS and hardware performance still matter. On tablets, higher frame rates may worsen stability.

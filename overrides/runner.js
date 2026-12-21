@@ -8,10 +8,11 @@ import './runner.css';
 import { openDatabase } from './vfs/storage.js';
 import { RUNNER_KEY, RUNNER_FLAG, isWorkspaceFile, workspacePayload } from './runner-state.js';
 import { markRun } from './runtime-stability.js';
+import { bindFPSSelect, readFPS, setFrameRate } from './fps-preference.js';
 
 const $=id=>document.getElementById(id);
 let job=null,worker=null,graphics=null,stdinHost=null,audio=null,generation=0;
-let db=null,pendingWrites=Promise.resolve();
+let db=null,pendingWrites=Promise.resolve(),fpsInput=null;
 let starting=false,frameCount=0,lastCheckpoint=0;
 function checkpoint(phase){
 	if(!job)return;
@@ -56,7 +57,7 @@ function finish(message,clearMarker=true){
 	if(worker){worker.terminate();worker=null;}
 	if(audio){try{audio.handleMessage({type:'audio_close'});}catch{}audio=null;}
 	if(graphics){graphics.inputCoordinator?.detach();graphics.container.style.display='none';graphics.studioFrame=null;graphics=null;}
-	stdinHost=null;starting=false;$('stdin').hidden=true;
+	stdinHost=null;fpsInput=null;starting=false;$('stdin').hidden=true;
 	if(clearMarker)markRun(false);
 	status(message);setRunning(false);log('\n'+message+'\n');
 }
@@ -71,6 +72,7 @@ async function start(){
 		const payload=workspacePayload(await readRecords(),job.entry);
 		if(token!==generation)return;
 		const input=new SharedArrayBuffer(512);
+		fpsInput=input;setFrameRate(input,readFPS(true),true);
 		Atomics.store(new Int32Array(input,RUNNER_FLAG,1),0,1);
 		stdinHost=new StdinHost({bufferSize:8192});
 		const coordinator=new InputCoordinator({sharedBuffer:input,width:800,height:450});
@@ -103,6 +105,7 @@ async function start(){
 		starting=false;
 	}catch(err){finish('실행 준비 오류: '+err.message);}
 }
+bindFPSSelect($('fps-limit'),true,()=>fpsInput);
 $('stop').onclick=()=>finish('프로그램 중지됨');
 $('run').onclick=start;
 $('fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch(err){log('\n전체화면 오류: '+err.message);}};

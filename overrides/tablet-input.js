@@ -1,5 +1,7 @@
 import { InputCoordinator, GraphicsWindowUI } from 'canvas-wasi';
 import { copySharedFrame } from './mobile-framebuffer.js';
+import { bindFPSSelect, readFPS, setFrameRate, frameRateWord } from './fps-preference.js';
+import { isMemoryConstrainedDevice } from './runtime-stability.js';
 
 const keymap = {
 	Space:32, Escape:256, Enter:257, Tab:258, Backspace:259, Delete:261,
@@ -202,4 +204,27 @@ GraphicsWindowUI.prototype.renderFrameBuffer=function(buffer,width,height){
 	}finally{
 		if(shared&&shared.byteLength>=380)Atomics.store(new Int32Array(shared,376,1),0,0);
 	}
+};
+
+// In the regular IDE, place the FPS limit beside the graphics-window controls.
+const openGraphics=GraphicsWindowUI.prototype.open;
+GraphicsWindowUI.prototype.open=function(...args){
+	const result=openGraphics.apply(this,args);
+	if(typeof document==='undefined'||document.getElementById('fps-limit'))return result;
+	const actions=this.container?.querySelector('.graphics-actions');
+	if(!actions)return result;
+	const buffer=()=>this.inputCoordinator?.sharedBuffer;
+	const mobile=isMemoryConstrainedDevice();
+	let select=actions.querySelector('.studio-fps-select');
+	if(!select){
+		select=actions.ownerDocument.createElement('select');
+		select.className='studio-fps-select';select.setAttribute('aria-label','최대 FPS');
+		actions.prepend(select);
+		bindFPSSelect(select,mobile,buffer);
+	}else{
+		select.value=String(readFPS(mobile));
+		setFrameRate(buffer(),select.value,mobile);
+	}
+	select.disabled=!frameRateWord(buffer());
+	return result;
 };
