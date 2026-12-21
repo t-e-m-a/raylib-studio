@@ -1,0 +1,61 @@
+name: Build and publish Raylib Studio (browser only)
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: raylib-pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout this configuration repository
+        uses: actions/checkout@v4
+        with:
+          path: custom
+      - name: Obtain real in-browser compiler and raylib runtime
+        run: git clone --depth 1 https://github.com/breeze833/wasm-c-ide.git upstream
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Apply Raylib Studio theme and title
+        run: python3 custom/apply_overrides.py upstream
+      - name: Install dependencies and fetch browser compiler, WASI sysroot and raylib
+        working-directory: upstream
+        run: npm ci
+      - name: Run upstream automated tests
+        working-directory: upstream
+        run: npm test
+      - name: Build static deployment
+        working-directory: upstream
+        run: npm run build
+      - name: Save browser-ready ZIP
+        working-directory: upstream/dist
+        run: zip -qr ../../raylib-studio-web.zip .
+      - name: Upload standalone website archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: raylib-studio-web
+          path: raylib-studio-web.zip
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Upload GitHub Pages content
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: upstream/dist
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - id: deployment
+        name: Publish
+        uses: actions/deploy-pages@v4
