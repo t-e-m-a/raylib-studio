@@ -1,40 +1,27 @@
-# Raylib Studio — static, browser-compiled C++ / raylib IDE
+# cpp-studio
 
-이 저장소는 실제 Clang + LLD + WASI + raylib-wasi를 브라우저에서 사용하는 [breeze833/wasm-c-ide](https://github.com/breeze833/wasm-c-ide)를 GitHub Actions에서 가져와 **Monaco 기반 Raylib Studio 테마**로 빌드·배포하는 설정이야. JavaScript로 C++ 코드를 흉내 내지 않아. 실행 후 컴파일은 브라우저의 Web Worker에서 수행돼. Docker, 켜진 PC, 별도 컴파일 서버가 필요 없어.
+[웹 IDE 열기](https://t-e-m-a.github.io/raylib-studio/)
 
-## 배포하기
+백준 번호를 입력하고 Enter를 누르면 기존 작업을 열거나 번호.cpp를 만들어. 1000번 예제로 시작해. 문제 탭에서 제목과 태그를 수정할 수 있어. 조회 시 문제 번호를 solved.ac와 필요하면 GitHub의 Hiyabye/solvedac 공개 기록에 보내. 조회 실패 시 직접 입력해. 원문은 상단 화살표로 열어.
 
-1. GitHub에서 빈 저장소(`raylib-studio`)를 만들고 이 ZIP의 **내용물**을 저장소 루트에 올려. `.github/workflows/pages.yml` 파일도 반드시 포함해.
-2. 저장소의 **Settings → Pages → Build and deployment → Source**를 **GitHub Actions**로 선택해.
-3. **Actions → Build and publish Raylib Studio (browser only) → Run workflow**를 눌러. 또는 `main` 브랜치로 push해.
-4. Actions가 성공하면 `https://<사용자명>.github.io/<저장소명>/`에서 접속해. Actions의 `raylib-studio-web` artifact에서도 정적 사이트 ZIP을 받을 수 있어.
+- Ctrl 또는 ⌘ + Enter로 전체 실행해. 중지하려면 같은 단축키를 한 번 더 눌러. 현재 실행은 선택한 입력만 사용해. 출력 비교 체크로 빈 출력도 검사할 수 있어.
+- 파일 탭 옆 +로 helper.h, include/math.hpp, calc.cpp 등을 만들어. 모든 cpp를 함께 컴파일하니 main은 하나만 둬.
+- 풀이 기록에서 제출 결과를 직접 추가해. AC 기록을 추가하면 해결로 표시돼. 백준 제출과 채점은 백준에서 별도로 진행해.
+- 왼쪽 메뉴에서 ZIP을 내보내고 다른 기기에서 가져와. studio.json이 복원 기준이야. 같은 번호와 설정은 확인 후 교체해. 브라우저 데이터 삭제 전에 백업하고 같은 사이트를 여러 탭에서 동시에 편집하지 마.
+- 설정에서 화면과 코드의 글꼴, 편집기, 출력 비교 방식, 제한 시간을 바꿔. 터치 기기는 기본 편집기로 시작해. CRoundBold는 가변폭이라 열 정렬에는 고정폭을 권장해.
 
-## C++ + raylib 실행
+## 실행 환경
 
-- 이 사이트의 **C++ 모드**를 선택한 다음 프로젝트 설정에서 **Enable Raylib**을 켜.
-- 파일 트리에서 `.cpp` 및 `.h`를 만들거나 **Import ZIP**으로 `examples/Starter`를 압축한 ZIP을 가져와. 메인 파일은 `main.cpp`.
-- `-lraylib`을 링크하도록 설정하고 빌드/실행해. 예시 명령은 `clang++ -std=c++17 -I. main.cpp -lraylib -o a.out && ./a.out`이야. IDE의 기본 셸에서는 `g++` 별칭이 제공될 수 있으므로 프로젝트 설정의 빌드 명령으로 조정할 수 있어.
-- 그래픽 창은 IDE의 **Canvas / Graphics** 버튼으로 열어. 클릭해서 키보드 포커스를 준 뒤 WASD와 마우스를 시험해.
+첫 컴파일 때 약 104 MB를 내려받아. YoWASP Clang C++17/20, wasm32 WASI, libc++, 예외 비활성화, 스택 8 MiB, 출력 합계 1 MiB. bits/stdc++.h는 주요 헤더를 모은 호환 파일이야. GCC 확장, 스레드, 일부 시스템 기능, 자료형 크기와 성능이 백준과 달라. 느린 기기나 메모리가 부족한 기기에서는 컴파일이 실패할 수 있어.
 
-## 파일과 리소스
+## 빌드
 
-- 파일 탐색기에서 `src/`, `include/`, `assets/fonts/`, `assets/images/`를 직접 관리하고 ZIP 가져오기/내보내기를 이용할 수 있어.
-- 저장소 `examples/Starter/`는 .h 파일을 포함하는 최소 C++ 예제야.
-- 폰트는 직접 업로드해야 해. 이 프로젝트에는 사용자 폰트를 포함하지 않았어.
-- WASI 런타임의 파일 경로는 `/workspace/assets/fonts/...` 또는 현재 작업 디렉터리 기준 `assets/fonts/...`로 다뤄. Emscripten의 `/assets/...`와는 달라.
-- 기본 raylib 글꼴은 한글을 자동으로 모두 지원하지 않아. 한글은 해당 글리프가 있는 TTF와 Unicode 코드포인트 목록을 준비해야 해.
+Node.js 24에서 아래 명령으로 정적 파일을 만들어.
 
-## 중요한 호환성/제약
+~~~sh
+npm ci
+node build.mjs
+python -m http.server 8080 -d dist
+~~~
 
-- 실제 raylib 5.5 기반 `raylib-wasi` 구현이므로 raylib API 일부는 데스크톱/Emscripten 타깃과 차이가 있어.
-- C++17 / WebAssembly, WASI Preview 1을 사용하고 Windows 전용 API, pthread, native DLL은 사용할 수 없어.
-- 첫 접속 시 큰 컴파일러·라이브러리 파일을 다운로드하므로 모바일 데이터/저장소에 부담이 갈 수 있어. iPad Safari 환경은 별도 실기기 검증하지 않았어.
-- HTTPS, Service Worker 및 cross-origin isolation이 중요해. 첫 접속 후 페이지가 자동으로 재로딩될 수 있어.
-- 이 ZIP은 배포 소스와 빌드 자동화 설정이야. 빌드에 필요한 대형 WASM 컴파일러 바이너리는 **GitHub Actions가 업스트림에서 다운로드**해.
-- 외부 오픈소스의 런타임 구현/기능 및 배포는 업스트림 코드와 라이선스에 따르며, 사용자 편집기를 동일한 DOM/레이아웃으로 완전히 복제한 것은 아니고 Monaco 및 다크 스타일을 유지하는 방향이야.
-
-## 출처
-
-- https://github.com/breeze833/wasm-c-ide
-- https://github.com/breeze833/raylib-wasi
-- https://github.com/raysan5/raylib
+GitHub Pages의 배포 소스는 GitHub Actions로 설정해. main에 푸시하면 dist를 배포해. 프로젝트에 포함된 CRoundBold_tema_Num 웹폰트는 사이트에서 공개돼. 라이선스는 NOTICE.md와 빌드 결과의 licenses 폴더를 확인해.
