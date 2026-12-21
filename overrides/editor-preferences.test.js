@@ -1,0 +1,25 @@
+import assert from 'node:assert/strict';
+import {normalizeEditorPreferences,loadEditorPreferences,saveEditorPreferences,editorPreferenceFields,readEditorPreferences,bindEditorPreferences} from '../src/editor-preferences.js';
+const storage={value:null,getItem(){return this.value;},setItem(_,v){this.value=v;}};
+assert.deepEqual(loadEditorPreferences(storage),{font:'default',tabSize:4});
+assert.deepEqual(normalizeEditorPreferences({font:'invalid',tabSize:100}),{font:'default',tabSize:4});
+assert.deepEqual(saveEditorPreferences({font:'tema',tabSize:'8'},storage),{font:'tema',tabSize:8});
+assert.deepEqual(loadEditorPreferences(storage),{font:'tema',tabSize:8});
+assert.match(editorPreferenceFields(loadEditorPreferences(storage)),/value="tema" selected/);
+assert.match(editorPreferenceFields(loadEditorPreferences(storage)),/value="8" selected/);
+assert.deepEqual(readEditorPreferences({querySelector:id=>({value:id.endsWith('font')?'tema':'2'})}),{font:'tema',tabSize:2});
+function model(){return {options:{},updateOptions(v){Object.assign(this.options,v);}};}
+const a=model(),b=model(),c=model();
+let active=a,changed;
+const editor={options:{},updateOptions(v){Object.assign(this.options,v);},getModel(){return active;},onDidChangeModel(fn){changed=fn;}};
+const manager={editor,openTabs:new Map([['a',{model:a}],['b',{model:b}]])};
+const apply=bindEditorPreferences(manager,{font:'tema',tabSize:6});
+assert.match(editor.options.fontFamily,/Tema Round/);
+assert.deepEqual(a.options,{tabSize:6,indentSize:6,insertSpaces:false});
+assert.deepEqual(a.options,b.options);
+assert.equal(editor.options.detectIndentation,false);
+active=c;changed();assert.equal(c.options.tabSize,6);
+apply({font:'default',tabSize:1});
+assert.equal(c.options.tabSize,1);assert.equal(b.options.tabSize,1);
+assert.doesNotMatch(editor.options.fontFamily,/Tema Round/);
+console.log('Editor font, tab width, persistence, open and future models passed.');

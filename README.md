@@ -38,3 +38,7 @@
 - https://github.com/breeze833/wasm-c-ide
 - https://github.com/breeze833/raylib-wasi
 - https://github.com/raysan5/raylib
+
+## 편집기 설정
+
+Project Settings에서 Editor font (Default monospace / CRoundBold · TEMA)와 Tab width (1~8칸)를 선택하고 Save를 누르면 적용돼. 기본 너비는 4칸이며 Tab 키는 실제 탭 문자를 입력해. 기존 코드의 공백은 자동 변환하지 않아. 설정은 브라우저별로 보관돼. TEMA가 제공한 CRoundBold 웹폰트는 편집기 표시용으로 공개 배포해.

@@ -58,3 +58,32 @@ data['scripts']['test'] += ' && node test/tablet-input.test.js'
 package.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
 print('Tablet pointer input, virtual keys and frame backpressure applied.')
 
+
+# Editor appearance is browser-local and independent of project/build settings.
+for name in ('editor-preferences.js', 'editor-preferences.css', 'tema.woff2'):
+	(root/'src'/name).write_bytes((custom/'overrides'/name).read_bytes())
+
+replace_once(root/'src/main.js',
+	"import './tablet-input.js';",
+	"import './tablet-input.js';\nimport './editor-preferences.css';\nimport { bindEditorPreferences, loadEditorPreferences, saveEditorPreferences } from './editor-preferences.js';")
+replace_once(root/'src/main.js',
+	"    this.tabsUI = new TabsUI(tabsContainer, this.editorManager);",
+	"    this.applyEditorPreferences = bindEditorPreferences(this.editorManager, loadEditorPreferences());\n    this.tabsUI = new TabsUI(tabsContainer, this.editorManager);")
+replace_once(root/'src/main.js',
+	"          this.mode = newConfig.mode;",
+	"          this.applyEditorPreferences(saveEditorPreferences(newConfig.editorPreferences ?? loadEditorPreferences()));\n          this.mode = newConfig.mode;")
+replace_once(root/'src/components/settings.js',
+	"import { clearWasmCache } from '../toolchain/wasm-cache.js';",
+	"import { clearWasmCache } from '../toolchain/wasm-cache.js';\nimport { editorPreferenceFields, loadEditorPreferences, readEditorPreferences } from '../editor-preferences.js';")
+replace_once(root/'src/components/settings.js',
+	'        <div class="modal-body">',
+	'        <div class="modal-body">\n          ${editorPreferenceFields(loadEditorPreferences())}')
+replace_once(root/'src/components/settings.js',
+	'        this.onSave(this.config);',
+	'        this.config.editorPreferences = readEditorPreferences(modalOverlay);\n        this.onSave(this.config);')
+
+(root/'test'/'editor-preferences.test.js').write_bytes((custom/'overrides'/'editor-preferences.test.js').read_bytes())
+data=json.loads(package.read_text(encoding='utf-8'))
+data['scripts']['test'] += ' && node test/editor-preferences.test.js'
+package.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+print('Editor font and tab preferences applied.')
