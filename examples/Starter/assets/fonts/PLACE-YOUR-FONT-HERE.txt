@@ -1,0 +1,3 @@
+Upload your own .ttf files here (example: CRoundBold_tema_Num.ttf).
+Fonts are intentionally not redistributed in this archive.
+For Korean text, LoadFontEx must receive a suitable list of Unicode codepoints.

@@ -1,0 +1,22 @@
+/* Raylib Studio skin over the genuine Monaco-based in-browser IDE. */
+:root {
+  --bg-primary: #141418;
+  --bg-secondary: #1b1b21;
+  --bg-tertiary: #24242d;
+  --bg-active: #30303b;
+  --border-color: #34343e;
+  --text-bright: #f0eff5;
+  --text-main: #d0cfd8;
+  --text-muted: #9996aa;
+  --accent-color: #8c80e5;
+  --accent-hover: #7668d5;
+  --canvas-wasi-accent-color: #8c80e5;
+}
+body, #app { background: #141418; }
+#editor-container { background: #141418; }
+#file-tree, #tabs-bar { scrollbar-width: thin; }
+button { transition: background-color .12s ease, border-color .12s ease; }
+@media (pointer: coarse) {
+  button { min-height: 34px; }
+  #file-tree { -webkit-overflow-scrolling: touch; }
+}
