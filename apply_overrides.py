@@ -225,3 +225,94 @@ data=json.loads(package.read_text(encoding='utf-8'))
 data['scripts']['test'] += ' && node test/mobile-compat.test.js'
 package.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
 print('Mobile CPU framebuffer and startup-only isolation reload applied.')
+
+# Run mobile graphics in a separate top-level, compiler-free document.
+# Its only inputs are the compiled executable and workspace files from IndexedDB.
+for name in ('runner.js','runner.css','runner-state.js'):
+	(root/'src'/name).write_bytes((custom/'overrides'/name).read_bytes())
+(root/'runner.html').write_bytes((custom/'overrides/runner.html').read_bytes())
+replace_once(root/'vite.config.js',
+	"    rollupOptions: {\n      output: {",
+	"""    rollupOptions: {
+      input: {main: path.resolve(process.cwd(), 'index.html'), runner: path.resolve(process.cwd(), 'runner.html')},
+      output: {""")
+replace_once(root/'src/main.js',
+	"import { VFS } from './vfs/vfs.js';",
+	"import { VFS, normalizePath } from './vfs/vfs.js';\nimport { RUNNER_KEY, RETURN_KEY, isRaylibBinary, isWorkspaceFile } from './runner-state.js';")
+replace_once(root/'src/main.js',
+	"    setupAutoSync(this.vfs);",
+	"    this.stopAutoSync = setupAutoSync(this.vfs);")
+replace_once(root/'src/main.js',
+	"    this.lowMemoryMode = isMemoryConstrainedDevice();",
+	"""    this.lowMemoryMode = isMemoryConstrainedDevice() ||
+      new URLSearchParams(location.search).has('lite') ||
+      (navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches);""")
+replace_once(root/'src/main.js',
+	"Mobile compatibility mode: compiler loads on demand, CPU framebuffer, 20 FPS.",
+	"Mobile execution mode: graphics run in a separate low-memory page.")
+replace_once(root/'src/main.js',
+	"""    if (this.vfs.exists('/workspace/src/main.c')) {
+      this.editorManager.openFile('/workspace/src/main.c');
+    }""",
+	"""    const restoredFile = sessionStorage.getItem(RETURN_KEY);
+    sessionStorage.removeItem(RETURN_KEY);
+    if (restoredFile && this.vfs.exists(restoredFile)) this.editorManager.openFile(restoredFile);
+    else if (this.vfs.exists('/workspace/src/main.c')) {
+      this.editorManager.openFile('/workspace/src/main.c');
+    }""")
+replace_once(root/'src/main.js',
+	"""      if (this.lowMemoryMode) {
+        clearTimeout(this.compilerIdleTimer);
+        if (releaseIdleCompiler(this.toolchain)) {
+          // Allow browser to reclaim the terminated compiler worker.
+          await new Promise(resolve => setTimeout(resolve, 150));
+        }
+      }
+      markRun(true);""",
+	"""      const entry = normalizePath(execPath);
+      if (this.lowMemoryMode && isWorkspaceFile(entry) && isRaylibBinary(wasmBytes) && !shouldCapture && !stdinData) {
+        // Persist open editor tabs and the executable before leaving the IDE.
+        if (this.editorManager.hasAnyDirtyFiles()) {
+          for (const file of this.editorManager.getOpenFiles()) {
+            if (this.editorManager.isDirty(file)) this.editorManager.saveFile(file);
+          }
+        }
+        this.stopAutoSync?.();
+        try {
+          await saveWorkspace(this.vfs);
+          const forced = new URLSearchParams(location.search).has('lite');
+          sessionStorage.setItem(RUNNER_KEY, JSON.stringify({
+            entry, argv: [cmd, ...(args || [])], environ: environ || {},
+            returnUrl: forced ? './?lite=1' : './', autoStart: true,
+          }));
+          const active = this.editorManager.getActivePath();
+          if (active) sessionStorage.setItem(RETURN_KEY, active);
+        } catch (err) {
+          this.stopAutoSync = setupAutoSync(this.vfs);
+          throw new Error('Could not save the workspace for mobile execution: ' + err.message);
+        }
+        clearTimeout(this.compilerIdleTimer);
+        releaseIdleCompiler(this.toolchain);
+        this.shellWorker?.terminate();
+        this.editorManager.dispose();
+        // Replace rather than opening a second tab/iframe: the editor's
+        // renderer state and sysroot can be reclaimed before graphics start.
+        document.body.textContent = 'Opening the low-memory graphics runner…';
+        location.replace('./runner.html');
+        return await new Promise(() => {});
+      }
+      if (this.lowMemoryMode) {
+        clearTimeout(this.compilerIdleTimer);
+        if (releaseIdleCompiler(this.toolchain)) await new Promise(resolve => setTimeout(resolve, 150));
+      }
+      markRun(true);""")
+replace_once(root/'src/workers/runtime.worker.js',
+	"    const mobile = isMemoryConstrainedDevice();",
+	"""    const standalone = inputSharedBuffer && inputSharedBuffer.byteLength >= 384 &&
+      Atomics.load(new Int32Array(inputSharedBuffer, 380, 1), 0) === 1;
+    const mobile = standalone || isMemoryConstrainedDevice();""")
+(root/'test/runner-state.test.js').write_bytes((custom/'overrides/runner-state.test.js').read_bytes())
+data=json.loads(package.read_text(encoding='utf-8'))
+data['scripts']['test'] += ' && node test/runner-state.test.js'
+package.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+print('Standalone low-memory execution page applied.')

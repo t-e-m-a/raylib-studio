@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ko">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+	<meta name="theme-color" content="#15151a">
+	<title>Raylib Studio · 태블릿 실행</title>
+	<script src="/coi-serviceworker.js"></script>
+</head>
+<body>
+	<header class="runner-header">
+		<a id="back" href="./">← 편집기로</a>
+		<span class="runner-status" id="status" role="status">실행 준비 중</span>
+		<button id="fullscreen">전체화면</button>
+		<button id="stop" disabled>중지</button>
+		<button id="run" disabled>다시 실행</button>
+	</header>
+	<main class="runner-idle">
+		<h1>Raylib Studio</h1>
+		<p>저메모리 전용 실행 화면</p>
+		<p id="detail">편집기와 컴파일러를 닫고 프로그램만 실행해.</p>
+		<pre id="log" aria-live="polite"></pre>
+		<form id="stdin" hidden><input id="stdin-text" autocomplete="off" aria-label="프로그램 입력"><button>전송</button><button id="eof" type="button">EOF</button></form>
+	</main>
+	<script type="module" src="./src/runner.js"></script>
+</body>
+</html>

@@ -50,3 +50,6 @@ Android, iOS 및 저메모리 기기에서는 컴파일러를 필요할 때 시�
 
 ### Tablet compatibility mode
 Android/iOS and low-memory devices use a 20 FPS shared CPU framebuffer rather than allocating/transferring GPU ImageBitmaps. WebGL still renders the program; readback bounds the GPU command queue. Frame delivery waits for the UI to release the mailbox. A first-visit isolation reload is permitted only before the IDE starts, never on delayed service-worker updates. Large WASM and sysroot downloads bypass the Service Worker response clone to avoid transient memory pressure. Desktop graphics remain on the normal path.
+
+### Isolated tablet runner
+Mobile and low-memory devices launch raylib executables in the same tab's separate `runner.html` document after saving the workspace. No Monaco editor, compiler, shell worker or system library archive is loaded by that document. Executable and project resources are read from IndexedDB and transferred to the runtime worker; generated build object files are omitted. The runner preserves mouse/touch/key input and uses CPU framebuffer delivery. The previous run does not restart automatically after a browser crash. For manual testing on desktop or Android desktop-site mode, add `?lite=1` to the IDE URL.
