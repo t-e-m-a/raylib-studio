@@ -29,7 +29,9 @@ jobs:
       - name: Install dependencies and fetch browser compiler, WASI sysroot and raylib
         working-directory: upstream
         run: npm ci
-      - name: Apply tablet compatibility rendering\n        run: python3 custom/patch_dependencies.py upstream\n      - name: Run upstream automated tests
+      - name: Apply tablet compatibility rendering
+        run: python3 custom/patch_dependencies.py upstream
+      - name: Run upstream automated tests
         working-directory: upstream
         run: npm test
       - name: Build static deployment
